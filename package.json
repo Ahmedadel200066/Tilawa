@@ -6,6 +6,8 @@
   "scripts": {
     "build:quran": "node tools/build-quran.mjs",
     "fetch:timings": "node tools/fetch-timings.mjs mahmoud-husary mishary-alafasy abdulbasit-abdulsamad",
-    "verify": "node tools/verify-content.mjs"
+    "build:db": "node tools/build-db.mjs",
+    "verify": "node tools/verify-content.mjs",
+    "test": "node tests/prayer-times.test.mjs && node tests/search.test.mjs"
   }
 }
