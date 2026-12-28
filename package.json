@@ -1,0 +1,11 @@
+{
+  "name": "tilawa",
+  "private": true,
+  "type": "module",
+  "description": "Tilawa — Quran recitation app. Content pipeline and verification.",
+  "scripts": {
+    "build:quran": "node tools/build-quran.mjs",
+    "fetch:timings": "node tools/fetch-timings.mjs mahmoud-husary mishary-alafasy abdulbasit-abdulsamad",
+    "verify": "node tools/verify-content.mjs"
+  }
+}
