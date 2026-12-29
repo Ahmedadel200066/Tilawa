@@ -18,9 +18,15 @@ const norm = (s) => s.replace(MARKS, '').replace(/\u0640/g, '')
   .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
   .replace(/[\u200C-\u200F\u202A-\u202E]/g, '').replace(/\s+/g, ' ').trim();
 const skeleton = (s) => norm(s).replace(/[\u0627\u0648\u064A]/g, '').replace(/\s+/g, ' ').trim();
+const AR_DIGITS = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /* ---------- theme ---------- */
-const applyTheme = (t) => { document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); };
+const applyTheme = (t) => {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('theme', t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === 'dark' ? '#05130e' : '#ffffff';
+};
 applyTheme(localStorage.getItem('theme') || 'light');
 $('#theme').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 
@@ -32,26 +38,44 @@ document.querySelectorAll('.tabs button').forEach((b) => {
   };
 });
 
-/* ---------- data ---------- */
 const RECITERS = [
   { id: 'mahmoud-husary', name: 'محمود خليل الحصري' },
   { id: 'mishary-alafasy', name: 'مشاري راشد العفاسي' },
   { id: 'abdulbasit-abdulsamad', name: 'عبدالباسط عبدالصمد' },
 ];
+const BASES = {
+  'mahmoud-husary': 'https://server13.mp3quran.net/husr/',
+  'mishary-alafasy': 'https://server8.mp3quran.net/afs/',
+  'abdulbasit-abdulsamad': 'https://server7.mp3quran.net/basit/',
+};
 
+/* ---------- data ---------- */
 async function loadData() {
   const q = await fetch('data/quran.json').then((r) => r.json());
   state.quran = q;
-  const list = $('#surah-list');
-  list.innerHTML = q.surahs.map((s) =>
-    `<button data-n="${s.n}"><span>${s.n}. ${s.name}</span><small>${s.ayahCount}</small></button>`).join('');
-  list.querySelectorAll('button').forEach((b) => { b.onclick = () => openSurah(Number(b.dataset.n)); });
+  renderSurahList('');
   $('#data-info').textContent = `${q.meta.surahCount} سورة · ${q.meta.ayahCount} آية · بصمة ${q.meta.sha256.slice(0, 12)}…`;
   $('#reciter').innerHTML = RECITERS.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
   $('#reciter').value = state.reciter;
-  $('#reciter').onchange = () => { state.reciter = $('#reciter').value; localStorage.setItem('reciter', state.reciter); loadTimings(); };
+  $('#reciter').onchange = () => {
+    state.reciter = $('#reciter').value;
+    localStorage.setItem('reciter', state.reciter);
+    loadTimings();
+  };
   await loadTimings();
   openSurah(state.surah);
+}
+
+function renderSurahList(filter) {
+  const f = norm(filter || '');
+  const rows = state.quran.surahs.filter((s) => !f || norm(s.name).includes(f) || String(s.n) === f);
+  $('#surah-list').innerHTML = rows.map((s) =>
+    `<button data-n="${s.n}" class="${s.n === state.surah ? 'on' : ''}">
+       <span class="num">${AR_DIGITS(s.n)}</span>
+       <span class="nm">${s.name}</span>
+       <span class="ct">${AR_DIGITS(s.ayahCount)}</span>
+     </button>`).join('');
+  $('#surah-list').querySelectorAll('button').forEach((b) => { b.onclick = () => openSurah(Number(b.dataset.n)); });
 }
 
 async function loadTimings() {
@@ -65,27 +89,23 @@ function openSurah(n) {
   state.surah = n;
   localStorage.setItem('surah', String(n));
   const s = state.quran.surahs.find((x) => x.n === n);
-  $('#surah-title').textContent = `${s.name} · ${s.ayahCount} آية`;
+  $('#surah-title').textContent = s.name;
+  $('#surah-chips').innerHTML =
+    `<span>سورة ${AR_DIGITS(s.n)}</span><span>${s.type === 'Meccan' ? 'مكية' : 'مدنية'}</span><span>${AR_DIGITS(s.ayahCount)} آية</span>`;
   document.querySelectorAll('#surah-list button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === n));
   const ayahs = state.quran.ayahs.filter((a) => a.surah === n);
   $('#ayahs').innerHTML = ayahs.map((a) =>
-    `<div class="ayah" id="a${a.ayah}">${a.text}<span class="n">${a.ayah}</span></div>`).join('');
+    `<div class="ayah" id="a${a.ayah}">${a.text}<span class="n">${AR_DIGITS(a.ayah)}</span></div>`).join('');
   $('#now').textContent = s.name;
   stop();
 }
 
-function audioUrl(surah) {
-  const pad = (x) => String(x).padStart(3, '0');
-  const bases = {
-    'mahmoud-husary': 'https://server13.mp3quran.net/husr/',
-    'mishary-alafasy': 'https://server8.mp3quran.net/afs/',
-    'abdulbasit-abdulsamad': 'https://server7.mp3quran.net/basit/',
-  };
-  return bases[state.reciter] + pad(surah) + '.mp3';
-}
-
-const audio = $('#audio');
+const audio = $('#audio') || new Audio();
+audio.preload = 'none';
 let raf = 0;
+
+const audioUrl = (surah) => BASES[state.reciter] + String(surah).padStart(3, '0') + '.mp3';
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function highlight(ms) {
   const t = state.timings?.surahs?.[state.surah];
@@ -99,28 +119,48 @@ function highlight(ms) {
 }
 
 function tick() {
-  if (!audio.paused) {
-    highlight(audio.currentTime * 1000);
-    $('#time').textContent = fmtTime(audio.currentTime);
-    raf = requestAnimationFrame(tick);
-  }
+  if (audio.paused) return;
+  highlight(audio.currentTime * 1000);
+  $('#time').textContent = fmtTime(audio.currentTime);
+  const d = audio.duration || 0;
+  $('#bar').style.width = d ? `${(audio.currentTime / d) * 100}%` : '0%';
+  raf = requestAnimationFrame(tick);
 }
-const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function play() {
   if (state.offline) { alert('وضع أوفلاين شغال: الصوت محتاج نت.'); return; }
   if (!audio.src) audio.src = audioUrl(state.surah);
-  audio.play().then(() => { state.playing = true; $('#play').textContent = '⏸'; cancelAnimationFrame(raf); tick(); })
-    .catch(() => alert('مش قادر يشغّل الصوت. اتأكد من الاتصال.'));
+  audio.play().then(() => {
+    state.playing = true;
+    $('#play').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+    cancelAnimationFrame(raf); tick();
+  }).catch(() => alert('مش قادر يشغّل الصوت. اتأكد من الاتصال.'));
 }
+
 function stop() {
-  audio.pause(); state.playing = false; $('#play').textContent = '▶'; cancelAnimationFrame(raf);
+  audio.pause();
+  state.playing = false;
+  $('#play').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+  $('#bar').style.width = '0%';
+  cancelAnimationFrame(raf);
   document.querySelectorAll('.ayah.on').forEach((el) => el.classList.remove('on'));
 }
 $('#play').onclick = () => (state.playing ? stop() : play());
 audio.onended = () => stop();
 
+$('#surah-filter').oninput = (e) => renderSurahList(e.target.value);
+
 /* ---------- search ---------- */
+function markTokens(text, q) {
+  const nq = norm(q);
+  const sk = skeleton(q);
+  return text.split(' ').map((w) => {
+    const nw = norm(w);
+    const hit = nw.includes(nq) || skeleton(w).includes(sk);
+    return hit ? `<mark>${w}</mark>` : w;
+  }).join(' ');
+}
+
 const input = $('#q');
 input.oninput = () => {
   const q = input.value.trim();
@@ -128,18 +168,18 @@ input.oninput = () => {
   const exact = norm(q), skel = skeleton(q);
   let hits = state.quran.ayahs.filter((a) => norm(a.text).includes(exact));
   if (!hits.length) hits = state.quran.ayahs.filter((a) => skeleton(a.text).includes(skel));
-  $('#qcount').textContent = `${hits.length} نتيجة`;
+  $('#qcount').textContent = `${AR_DIGITS(hits.length)} نتيجة`;
   $('#results').innerHTML = hits.slice(0, 60).map((a) => {
     const s = state.quran.surahs.find((x) => x.n === a.surah);
     return `<div class="hit" data-s="${a.surah}" data-a="${a.ayah}">
-      <div class="where">${s.name} · آية ${a.ayah}</div>
-      <div class="txt">${a.text}</div></div>`;
+      <div class="where"><span class="chip">${s.name}</span><span>آية ${AR_DIGITS(a.ayah)}</span></div>
+      <div class="txt">${markTokens(a.text, q)}</div></div>`;
   }).join('');
   $('#results').querySelectorAll('.hit').forEach((el) => {
     el.onclick = () => {
       openSurah(Number(el.dataset.s));
       document.querySelector('.tabs button[data-view="read"]').click();
-      setTimeout(() => document.getElementById('a' + el.dataset.a)?.scrollIntoView({ block: 'center' }), 50);
+      setTimeout(() => document.getElementById('a' + el.dataset.a)?.scrollIntoView({ block: 'center' }), 60);
     };
   });
 };
@@ -161,14 +201,30 @@ function renderPrayer() {
   const t = prayerTimes({ date, lat: city.lat, lng: city.lng, timezoneOffsetHours: tz });
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const upcoming = Object.keys(LABELS).filter((k) => t[k] != null && t[k] > nowMin).sort((a, b) => t[a] - t[b])[0];
+
+  $('#prayer-date').textContent = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long', day: 'numeric', month: 'long', calendar: 'islamic-umalqura',
+  }).format(now) + ' هـ · ' + new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long' }).format(now);
+
+  if (upcoming) {
+    $('#nextcard').innerHTML =
+      `<div><div class="lbl">الصلاة الجاية · ${city.name}</div><div class="big">${LABELS[upcoming]} · ${format(t[upcoming])}</div></div>
+       <div class="cd"><b>${Math.floor(t[upcoming] - nowMin)}</b>دقيقة</div>`;
+  } else {
+    const tomorrow = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+    const tt = prayerTimes({ date: tomorrow, lat: city.lat, lng: city.lng, timezoneOffsetHours: tz });
+    const mins = 24 * 60 - nowMin + tt.fajr;
+    $('#nextcard').innerHTML =
+      `<div><div class="lbl">الصلاة الجاية · ${city.name}</div><div class="big">الفجر · ${format(tt.fajr)}</div></div>
+       <div class="cd"><b>${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}</b>ساعة</div>`;
+  }
+
   $('#times').innerHTML = Object.keys(LABELS).map((k) =>
-    `<div class="t ${k === upcoming ? 'next' : ''}">${LABELS[k]}<b>${format(t[k])}</b></div>`).join('');
-  $('#next').textContent = upcoming
-    ? `الصلاة الجاية: ${LABELS[upcoming]} بعد ${Math.floor(t[upcoming] - nowMin)} دقيقة`
-    : 'خلص وقت صلوات النهارده';
+    `<div class="t ${k === upcoming ? 'next' : ''}"><span class="nm">${LABELS[k]}</span><span class="vl">${format(t[k])}</span></div>`).join('');
 }
 $('#city').innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.name}</option>`).join('');
 $('#city').onchange = renderPrayer;
+setInterval(renderPrayer, 60000);
 
 /* ---------- settings ---------- */
 $('#offline').checked = state.offline;
@@ -177,7 +233,7 @@ $('#offline').onchange = (e) => {
   localStorage.setItem('offline', state.offline ? '1' : '0');
 };
 
-/* deep links for screenshots and quick testing: ?view=search&q=...&theme=dark */
+/* ---------- deep links for testing: ?view=search&q=...&theme=dark ---------- */
 const params = new URLSearchParams(location.search);
 if (params.get('theme')) applyTheme(params.get('theme'));
 
