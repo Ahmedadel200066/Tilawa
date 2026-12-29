@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>تلاوة</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="bar">
+  <div class="brand">تلاوة</div>
+  <nav class="tabs">
+    <button data-view="read" class="active">المصحف</button>
+    <button data-view="search">البحث</button>
+    <button data-view="prayer">المواقيت</button>
+    <button data-view="settings">الإعدادات</button>
+  </nav>
+  <button id="theme" class="ghost" title="تبديل الوضع">الوضع</button>
+</header>
+
+<div class="notice">واجهة مؤقتة للاختبار — مش التصميم النهائي</div>
+
+<main>
+  <section id="view-read" class="view active">
+    <aside class="list" id="surah-list"></aside>
+    <div class="reader">
+      <div class="reader-head">
+        <h2 id="surah-title">—</h2>
+        <select id="reciter"></select>
+      </div>
+      <div id="ayahs" class="ayahs"></div>
+      <div class="player" id="player">
+        <button id="play" class="primary">▶</button>
+        <div class="meta"><span id="now">—</span><span id="time">0:00</span></div>
+        <audio id="audio" preload="none"></audio>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-search" class="view">
+    <div class="searchbar">
+      <input id="q" placeholder="اكتب كلمة من الآية…" />
+      <span id="qcount" class="muted"></span>
+    </div>
+    <div id="results" class="results"></div>
+  </section>
+
+  <section id="view-prayer" class="view">
+    <div class="searchbar">
+      <select id="city"></select>
+      <span id="next" class="muted"></span>
+    </div>
+    <div id="times" class="times"></div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h3>المحتوى</h3>
+      <p class="muted">النص القرآني من تنزيل (CC BY 3.0)، والتوقيتات من MP3Quran. النص مخزّن زي ما هو.</p>
+      <p class="muted" id="data-info">—</p>
+    </div>
+    <div class="card">
+      <h3>الأوفلاين</h3>
+      <p class="muted">القراءة والبحث والمواقيت شغالين من غير نت. الصوت بيتبث من الشبكة.</p>
+      <label class="row"><input type="checkbox" id="offline" /> وضع أوفلاين (يمنع أي محاولة شبكة)</label>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
