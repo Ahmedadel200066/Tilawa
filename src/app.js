@@ -177,4 +177,16 @@ $('#offline').onchange = (e) => {
   localStorage.setItem('offline', state.offline ? '1' : '0');
 };
 
-loadData().then(renderPrayer);
+/* deep links for screenshots and quick testing: ?view=search&q=...&theme=dark */
+const params = new URLSearchParams(location.search);
+if (params.get('theme')) applyTheme(params.get('theme'));
+
+loadData().then(() => {
+  renderPrayer();
+  const v = params.get('view');
+  if (v) document.querySelector(`.tabs button[data-view="${v}"]`)?.click();
+  const q = params.get('q');
+  if (q) { input.value = q; input.dispatchEvent(new Event('input')); }
+  const surah = params.get('surah');
+  if (surah) openSurah(Number(surah));
+});

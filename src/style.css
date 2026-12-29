@@ -19,7 +19,8 @@ body {
 .ghost { background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 9px; padding: 7px 12px; cursor: pointer; font: inherit; }
 .notice { background: var(--hl); color: var(--fg); font-size: 13px; text-align: center; padding: 6px; }
 main { padding: 16px; }
-.view { display: none; gap: 16px; }
+.view { display: none; gap: 16px; width: 100%; }
+#view-search.active, #view-prayer.active, #view-settings.active { flex-direction: column; }
 .view.active { display: flex; }
 #view-read { align-items: flex-start; }
 .list { width: 250px; max-height: calc(100vh - 150px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
@@ -43,7 +44,7 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
 .results .hit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--card); cursor: pointer; }
 .results .hit .where { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 .results .hit .txt { font-family: "Noto Naskh Arabic", serif; font-size: 21px; line-height: 1.9; }
-.times { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.times { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); width: 100%; }
 .times .t { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--card); text-align: center; }
 .times .t b { display: block; font-size: 22px; margin-top: 6px; }
 .times .t.next { border-color: var(--accent); }
