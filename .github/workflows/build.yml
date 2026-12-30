@@ -65,7 +65,7 @@ jobs:
 
       - name: Init Android project
         working-directory: src-tauri
-        run: cargo tauri android init --ci
+        run: tauri android init --ci
 
       - name: Signing config
         env:
@@ -99,7 +99,7 @@ jobs:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/tilawa.jks
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: cargo tauri android build --apk --target aarch64
+        run: tauri android build --apk --target aarch64
 
       - name: Collect
         run: |
