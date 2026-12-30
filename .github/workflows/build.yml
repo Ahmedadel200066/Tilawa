@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /home/runner/android-sdk
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
       NDK_VERSION: 26.1.10909125
       NDK_HOME: /home/runner/android-sdk/ndk/26.1.10909125
     steps:
